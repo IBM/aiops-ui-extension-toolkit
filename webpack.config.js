@@ -78,17 +78,20 @@ module.exports = async (env) => {
       },
       server: 'https',
       port: PORT,
-      proxy: env.WEBPACK_SERVE && {
-        '/': {
+      proxy: env.WEBPACK_SERVE && [
+        {
+          context: ['/'],
           target: mconfig.zenUrl,
           secure: false,
           changeOrigin: true,
-          onProxyReq: (proxyReq, req, res) => {
-            proxyReq.setHeader('Cookie', `${req.headers.cookie}; ibm-private-cloud-session=${encodeURIComponent(mconfig.authToken)}`);
+          on: {
+            proxyReq: (proxyReq, req) => {
+              proxyReq.setHeader('Cookie', `${req.headers.cookie}; ibm-private-cloud-session=${encodeURIComponent(mconfig.authToken)}`);
+            },
           },
-          logLevel: 'debug'
+          logger: console
         }
-      },
+      ],
       client: {
         overlay: false
       }

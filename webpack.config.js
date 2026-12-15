@@ -8,7 +8,6 @@ const {readFile} = require('fs/promises');
 const path = require('path');
 const autoprefixer = require('autoprefixer');
 
-const {loginWithApiKey} = require('cp4waiops-ui-bundle-tools');
 
 const targetData = fs.readFileSync('./target.json');
 const targetDataJSON = JSON.parse(targetData);
@@ -30,6 +29,7 @@ module.exports = async (env) => {
 
   let mconfig;
   if (env.WEBPACK_SERVE) {
+    const { loginWithApiKey } = await import('./lib/aiops-bundle-utils.mjs');
     mconfig = await loginWithApiKey(targetDataJSON.url, targetDataJSON.username, targetDataJSON.apiKey);
     console.log('Logged into cluster 📡');
   }
@@ -78,17 +78,20 @@ module.exports = async (env) => {
       },
       server: 'https',
       port: PORT,
-      proxy: env.WEBPACK_SERVE && {
-        '/': {
+      proxy: env.WEBPACK_SERVE && [
+        {
+          context: ['/'],
           target: mconfig.zenUrl,
           secure: false,
           changeOrigin: true,
-          onProxyReq: (proxyReq, req, res) => {
-            proxyReq.setHeader('Cookie', `${req.headers.cookie}; ibm-private-cloud-session=${encodeURIComponent(mconfig.authToken)}`);
+          on: {
+            proxyReq: (proxyReq, req) => {
+              proxyReq.setHeader('Cookie', `${req.headers.cookie}; ibm-private-cloud-session=${encodeURIComponent(mconfig.authToken)}`);
+            },
           },
-          logLevel: 'debug'
+          logger: console
         }
-      },
+      ],
       client: {
         overlay: false
       }
